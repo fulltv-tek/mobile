@@ -104,40 +104,6 @@
       display: block;
     }
 
-    /* ABAS (CANAIS / FAVORITOS) */
-    .tabs {
-      display: flex;
-      background: #22232b;
-      border-top: 1px solid #14151b;
-      border-bottom: 1px solid #14151b;
-    }
-
-    .tab {
-      flex: 1;
-      text-align: center;
-      padding: 8px 0;
-      font-size: 0.9rem;
-      color: #d1d5db;
-      cursor: pointer;
-      position: relative;
-    }
-
-    .tab.active {
-      color: #f87171;
-      font-weight: 600;
-    }
-
-    .tab.active::after {
-      content: "";
-      position: absolute;
-      left: 20%;
-      right: 20%;
-      bottom: 0;
-      height: 2px;
-      background: #f87171;
-      border-radius: 999px;
-    }
-
     /* ÁREA PRINCIPAL: CATEGORIAS + LISTA */
     .content {
       flex: 1;
@@ -273,49 +239,7 @@
     .channel-row.active .channel-arrow {
       color: #ffffff;
     }
-
-    /* FAVORITOS (estrela) */
-    .fav-btn {
-      margin-left: 4px;
-      font-size: 1rem;
-      color: #facc15;
-      flex-shrink: 0;
-    }
-
-    .fav-btn span {
-      pointer-events: none;
-    }
-
-    /* RODAPÉ TIPO APP */
-    .bottom-nav {
-      height: 46px;
-      background: #111118;
-      border-top: 1px solid #020617;
-      display: flex;
-    }
-
-    .bottom-item {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7rem;
-      color: #9ca3af;
-      gap: 2px;
-    }
-
-    .bottom-item.active {
-      color: #f87171;
-    }
-
-    .bottom-icon {
-      font-size: 1rem;
-    }
   </style>
-
-  <!-- arquivo com os canais -->
-  <script src="channels.js"></script>
 </head>
 <body>
   <div class="desktop-warning">
@@ -330,7 +254,7 @@
   <div class="app">
     <!-- TOPO + BUSCA -->
     <div class="top-bar">
-      <div class="top-logo"><span>Uni</span>TV</div>
+      <div class="top-logo"><span>Full</span>TV</div>
       <div class="search-box">
         <input id="search-input" type="text" placeholder="Pesquisa por canal." />
       </div>
@@ -343,70 +267,33 @@
       </div>
     </div>
 
-    <!-- ABAS -->
-    <div class="tabs">
-      <div class="tab active" data-tab="all">Canais</div>
-      <div class="tab" data-tab="favorites">Favoritos</div>
-    </div>
-
     <!-- CONTEÚDO: CATEGORIAS + LISTA -->
     <div class="content">
       <div class="categories" id="categories"></div>
       <div class="channels-list" id="channels-list"></div>
     </div>
-
-    <!-- MENU INFERIOR -->
-    <div class="bottom-nav">
-      <div class="bottom-item active">
-        <div class="bottom-icon">🏠</div>
-        Início
-      </div>
-      <div class="bottom-item">
-        <div class="bottom-icon">📺</div>
-        TV
-      </div>
-      <div class="bottom-item">
-        <div class="bottom-icon">👤</div>
-        Perfil
-      </div>
-    </div>
   </div>
 
   <script>
-    // 🔧 SE O NOME DO CAMPO DE CATEGORIA FOR OUTRO, ALTERE AQUI:
-    const CATEGORY_FIELD = "group"; // ex: "category", "grupo", etc.
+    // URL do channels.js (raw do GitHub)
+    const CHANNELS_URL = "https://raw.githubusercontent.com/fulltv-tek/aovivo/refs/heads/main/channels.js";
+
+    // campo que representa a categoria no channels.js
+    const CATEGORY_FIELD = "category"; // no seu arquivo já é "category"
 
     const playerEl = document.getElementById("tv-player");
     const searchInput = document.getElementById("search-input");
     const categoriesEl = document.getElementById("categories");
     const channelsListEl = document.getElementById("channels-list");
-    const tabs = document.querySelectorAll(".tab");
 
+    let CHANNELS = [];
     let state = {
       currentChannelId: null,
       currentCategory: "TODOS",
-      searchTerm: "",
-      activeTab: "all",        // "all" | "favorites"
-      favorites: new Set()
+      searchTerm: ""
     };
 
-    // Carrega favoritos salvos
-    function loadFavorites() {
-      try {
-        const raw = localStorage.getItem("fulltv_favorites");
-        if (!raw) return;
-        const arr = JSON.parse(raw);
-        state.favorites = new Set(arr);
-      } catch (e) {
-        console.warn("Erro ao ler favoritos:", e);
-      }
-    }
-
-    function saveFavorites() {
-      const arr = Array.from(state.favorites);
-      localStorage.setItem("fulltv_favorites", JSON.stringify(arr));
-    }
-
+    // ---------- CATEGORIAS ----------
     function buildCategories() {
       const set = new Set();
       CHANNELS.forEach(ch => {
@@ -441,30 +328,26 @@
       });
     }
 
+    // ---------- FILTRO DE CANAIS ----------
     function getFilteredChannels() {
       const term = state.searchTerm.trim().toLowerCase();
 
       return CHANNELS.filter(ch => {
-        // filtro aba favoritos
-        if (state.activeTab === "favorites" && !state.favorites.has(ch.id)) {
-          return false;
-        }
-
-        // filtro categoria
+        // categoria
         if (state.currentCategory !== "TODOS") {
           if ((ch[CATEGORY_FIELD] || "").toString() !== state.currentCategory) {
             return false;
           }
         }
 
-        // filtro busca
+        // busca
         if (!term) return true;
 
         const haystack = [
           ch.name,
           ch.number,
           ch[CATEGORY_FIELD],
-          ch.description
+          ch.quality
         ]
           .filter(Boolean)
           .join(" ")
@@ -474,6 +357,7 @@
       });
     }
 
+    // ---------- RENDER DA LISTA ----------
     function renderChannels() {
       const channels = getFilteredChannels();
       channelsListEl.innerHTML = "";
@@ -481,16 +365,16 @@
       channels.forEach(ch => {
         const row = document.createElement("div");
         row.className = "channel-row";
-        row.dataset.id = ch.id;
-        if (state.currentChannelId === ch.id) {
+        row.dataset.id = String(ch.id);
+        if (String(state.currentChannelId) === String(ch.id)) {
           row.classList.add("active");
         }
 
         const logo = document.createElement("div");
         logo.className = "channel-logo";
-        if (ch.logo) {
+        if (ch.logoUrl) {
           const img = document.createElement("img");
-          img.src = ch.logo;
+          img.src = ch.logoUrl;
           img.alt = ch.name;
           logo.appendChild(img);
         } else {
@@ -505,7 +389,8 @@
 
         const numberEl = document.createElement("div");
         numberEl.className = "channel-number";
-        numberEl.textContent = (ch.number || "").toString().padStart(3, "0");
+        const num = ch.number != null ? String(ch.number).padStart(3, "0") : "";
+        numberEl.textContent = num;
 
         const nameEl = document.createElement("div");
         nameEl.className = "channel-name";
@@ -514,19 +399,11 @@
         titleLine.appendChild(numberEl);
         titleLine.appendChild(nameEl);
 
-        // botão de favorito
-        const favBtn = document.createElement("div");
-        favBtn.className = "fav-btn";
-        favBtn.innerHTML = state.favorites.has(ch.id) ? "<span>★</span>" : "<span>☆</span>";
-        favBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          toggleFavorite(ch.id);
-        });
-        titleLine.appendChild(favBtn);
-
         const descEl = document.createElement("div");
         descEl.className = "channel-description";
-        descEl.textContent = ch.description || "Recebendo a programação";
+        let desc = ch.quality ? ch.quality + " • " : "";
+        desc += ch.category || "";
+        descEl.textContent = desc || "Recebendo a programação";
 
         info.appendChild(titleLine);
         info.appendChild(descEl);
@@ -540,7 +417,7 @@
         row.appendChild(arrow);
 
         row.addEventListener("click", () => {
-          selectChannel(ch.id);
+          selectChannel(String(ch.id));
         });
 
         channelsListEl.appendChild(row);
@@ -548,59 +425,51 @@
     }
 
     function selectChannel(id) {
-      const ch = CHANNELS.find(c => c.id === id);
+      const ch = CHANNELS.find(c => String(c.id) === id);
       if (!ch) return;
       state.currentChannelId = id;
-      playerEl.src = ch.url; // URL do stream
-      // atualiza highlight
+
+      // url do stream
+      playerEl.src = ch.streamUrl;
+
       const rows = channelsListEl.querySelectorAll(".channel-row");
       rows.forEach(r => {
         r.classList.toggle("active", r.dataset.id === id);
       });
     }
 
-    function toggleFavorite(id) {
-      if (state.favorites.has(id)) {
-        state.favorites.delete(id);
-      } else {
-        state.favorites.add(id);
-      }
-      saveFavorites();
-      renderChannels();
+    // ---------- CARREGAR CHANNELS DO GITHUB ----------
+    async function loadChannelsFromGitHub() {
+      const res = await fetch(CHANNELS_URL);
+      const code = await res.text();
+      // o arquivo define "const CHANNELS = [...]"
+      const fn = new Function(code + "; return CHANNELS;");
+      CHANNELS = fn();
     }
 
-    function setActiveTab(tabName) {
-      state.activeTab = tabName;
-      tabs.forEach(t => {
-        t.classList.toggle("active", t.dataset.tab === tabName);
-      });
-      renderChannels();
-    }
-
-    // eventos
+    // ---------- EVENTOS ----------
     searchInput.addEventListener("input", (e) => {
       state.searchTerm = e.target.value;
       renderChannels();
     });
 
-    tabs.forEach(tab => {
-      tab.addEventListener("click", () => {
-        setActiveTab(tab.dataset.tab);
-      });
-    });
-
-    document.addEventListener("DOMContentLoaded", () => {
-      if (!window.CHANNELS) {
-        alert("channels.js não encontrado ou sem a constante CHANNELS.");
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await loadChannelsFromGitHub();
+      } catch (err) {
+        console.error("Erro ao carregar channels.js remoto:", err);
+        alert("Não foi possível carregar a lista de canais.");
         return;
       }
-      loadFavorites();
+
       state.currentCategory = "TODOS";
       buildCategories();
       renderChannels();
 
-      // se quiser abrir um canal padrão:
-      // if (CHANNELS[0]) selectChannel(CHANNELS[0].id);
+      // opcional: abrir um canal padrão (por ex., o primeiro)
+      if (CHANNELS[0]) {
+        selectChannel(String(CHANNELS[0].id));
+      }
     });
   </script>
 </body>
