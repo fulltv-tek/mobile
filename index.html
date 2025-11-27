@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>FullTV Mobile</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #050509;
+      color: #f5f5f5;
+    }
+
+    /* AVISO QUANDO ABRIR NO PC */
+    @media (min-width: 768px) {
+      .app { display: none; }
+      .desktop-warning { display: flex; }
+    }
+
+    .desktop-warning {
+      display: none;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      background: #050509;
+      color: #f9fafb;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #050509;
+    }
+
+    /* TOPO + BUSCA */
+    .top-bar {
+      padding: 8px 12px 6px;
+      background: #15161d;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-logo {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f9fafb;
+    }
+
+    .top-logo span {
+      color: #ffb400;
+    }
+
+    .search-box {
+      background: #2b2c35;
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-box input {
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #f5f5f5;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .search-box input::placeholder {
+      color: #9ca3af;
+    }
+
+    /* PLAYER */
+    .player-area {
+      background: #111218;
+      padding: 0 0 6px 0;
+    }
+
+    .player-wrapper {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+
+    .player-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* ABAS (CANAIS / FAVORITOS) */
+    .tabs {
+      display: flex;
+      background: #22232b;
+      border-top: 1px solid #14151b;
+      border-bottom: 1px solid #14151b;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      font-size: 0.9rem;
+      color: #d1d5db;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .tab.active {
+      color: #f87171;
+      font-weight: 600;
+    }
+
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 20%;
+      right: 20%;
+      bottom: 0;
+      height: 2px;
+      background: #f87171;
+      border-radius: 999px;
+    }
+
+    /* ÁREA PRINCIPAL: CATEGORIAS + LISTA */
+    .content {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: #14151c;
+    }
+
+    .categories {
+      width: 32%;
+      max-width: 140px;
+      background: #191a22;
+      border-right: 1px solid #101118;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .category-item {
+      padding: 10px 8px;
+      font-size: 0.78rem;
+      color: #e5e7eb;
+      border-left: 4px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    .category-item span {
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .category-item.active {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      border-left-color: #b91c1c;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .category-item.first {
+      background: #303139;
+    }
+
+    .channels-list {
+      flex: 1;
+      background: #171821;
+      overflow-y: auto;
+    }
+
+    .channel-row {
+      display: flex;
+      align-items: center;
+      padding: 8px 6px;
+      border-bottom: 1px solid #111118;
+      background: #171821;
+      cursor: pointer;
+    }
+
+    .channel-row.active {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+    }
+
+    .channel-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #020617;
+      margin-right: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+
+    .channel-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .channel-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .channel-title-line {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .channel-number {
+      color: #facc15;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .channel-name {
+      color: #f9fafb;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      font-weight: 500;
+    }
+
+    .channel-description {
+      font-size: 0.7rem;
+      color: #e5e7eb;
+      opacity: 0.8;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    .channel-arrow {
+      font-size: 1rem;
+      color: #9ca3af;
+      margin-left: 6px;
+    }
+
+    .channel-row.active .channel-number,
+    .channel-row.active .channel-name,
+    .channel-row.active .channel-description,
+    .channel-row.active .channel-arrow {
+      color: #ffffff;
+    }
+
+    /* FAVORITOS (estrela) */
+    .fav-btn {
+      margin-left: 4px;
+      font-size: 1rem;
+      color: #facc15;
+      flex-shrink: 0;
+    }
+
+    .fav-btn span {
+      pointer-events: none;
+    }
+
+    /* RODAPÉ TIPO APP */
+    .bottom-nav {
+      height: 46px;
+      background: #111118;
+      border-top: 1px solid #020617;
+      display: flex;
+    }
+
+    .bottom-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: #9ca3af;
+      gap: 2px;
+    }
+
+    .bottom-item.active {
+      color: #f87171;
+    }
+
+    .bottom-icon {
+      font-size: 1rem;
+    }
+  </style>
+
+  <!-- arquivo com os canais -->
+  <script src="channels.js"></script>
+</head>
+<body>
+  <div class="desktop-warning">
+    <div>
+      <h1 style="margin-bottom:8px;font-size:1.2rem;">Versão mobile do FullTV 📱</h1>
+      <p style="font-size:0.9rem;opacity:0.8;">
+        Acesse esse endereço pelo seu celular para usar o app de canais.
+      </p>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- TOPO + BUSCA -->
+    <div class="top-bar">
+      <div class="top-logo"><span>Uni</span>TV</div>
+      <div class="search-box">
+        <input id="search-input" type="text" placeholder="Pesquisa por canal." />
+      </div>
+    </div>
+
+    <!-- PLAYER -->
+    <div class="player-area">
+      <div class="player-wrapper">
+        <iframe id="tv-player" src="about:blank" allowfullscreen></iframe>
+      </div>
+    </div>
+
+    <!-- ABAS -->
+    <div class="tabs">
+      <div class="tab active" data-tab="all">Canais</div>
+      <div class="tab" data-tab="favorites">Favoritos</div>
+    </div>
+
+    <!-- CONTEÚDO: CATEGORIAS + LISTA -->
+    <div class="content">
+      <div class="categories" id="categories"></div>
+      <div class="channels-list" id="channels-list"></div>
+    </div>
+
+    <!-- MENU INFERIOR -->
+    <div class="bottom-nav">
+      <div class="bottom-item active">
+        <div class="bottom-icon">🏠</div>
+        Início
+      </div>
+      <div class="bottom-item">
+        <div class="bottom-icon">📺</div>
+        TV
+      </div>
+      <div class="bottom-item">
+        <div class="bottom-icon">👤</div>
+        Perfil
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 🔧 SE O NOME DO CAMPO DE CATEGORIA FOR OUTRO, ALTERE AQUI:
+    const CATEGORY_FIELD = "group"; // ex: "category", "grupo", etc.
+
+    const playerEl = document.getElementById("tv-player");
+    const searchInput = document.getElementById("search-input");
+    const categoriesEl = document.getElementById("categories");
+    const channelsListEl = document.getElementById("channels-list");
+    const tabs = document.querySelectorAll(".tab");
+
+    let state = {
+      currentChannelId: null,
+      currentCategory: "TODOS",
+      searchTerm: "",
+      activeTab: "all",        // "all" | "favorites"
+      favorites: new Set()
+    };
+
+    // Carrega favoritos salvos
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem("fulltv_favorites");
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        state.favorites = new Set(arr);
+      } catch (e) {
+        console.warn("Erro ao ler favoritos:", e);
+      }
+    }
+
+    function saveFavorites() {
+      const arr = Array.from(state.favorites);
+      localStorage.setItem("fulltv_favorites", JSON.stringify(arr));
+    }
+
+    function buildCategories() {
+      const set = new Set();
+      CHANNELS.forEach(ch => {
+        if (ch[CATEGORY_FIELD]) set.add(ch[CATEGORY_FIELD]);
+      });
+
+      const categories = ["TODOS", ...Array.from(set)];
+      categoriesEl.innerHTML = "";
+
+      categories.forEach((cat, idx) => {
+        const div = document.createElement("div");
+        div.className = "category-item" + (idx === 0 ? " first" : "");
+        if (state.currentCategory === cat) div.classList.add("active");
+        div.dataset.category = cat;
+        const span = document.createElement("span");
+        span.textContent = cat === "TODOS" ? "Lista de Canais" : cat;
+        div.appendChild(span);
+        div.addEventListener("click", () => {
+          state.currentCategory = cat;
+          renderCategories();
+          renderChannels();
+        });
+        categoriesEl.appendChild(div);
+      });
+    }
+
+    function renderCategories() {
+      const items = categoriesEl.querySelectorAll(".category-item");
+      items.forEach(item => {
+        const cat = item.dataset.category;
+        item.classList.toggle("active", cat === state.currentCategory);
+      });
+    }
+
+    function getFilteredChannels() {
+      const term = state.searchTerm.trim().toLowerCase();
+
+      return CHANNELS.filter(ch => {
+        // filtro aba favoritos
+        if (state.activeTab === "favorites" && !state.favorites.has(ch.id)) {
+          return false;
+        }
+
+        // filtro categoria
+        if (state.currentCategory !== "TODOS") {
+          if ((ch[CATEGORY_FIELD] || "").toString() !== state.currentCategory) {
+            return false;
+          }
+        }
+
+        // filtro busca
+        if (!term) return true;
+
+        const haystack = [
+          ch.name,
+          ch.number,
+          ch[CATEGORY_FIELD],
+          ch.description
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        return haystack.includes(term);
+      });
+    }
+
+    function renderChannels() {
+      const channels = getFilteredChannels();
+      channelsListEl.innerHTML = "";
+
+      channels.forEach(ch => {
+        const row = document.createElement("div");
+        row.className = "channel-row";
+        row.dataset.id = ch.id;
+        if (state.currentChannelId === ch.id) {
+          row.classList.add("active");
+        }
+
+        const logo = document.createElement("div");
+        logo.className = "channel-logo";
+        if (ch.logo) {
+          const img = document.createElement("img");
+          img.src = ch.logo;
+          img.alt = ch.name;
+          logo.appendChild(img);
+        } else {
+          logo.textContent = "TV";
+        }
+
+        const info = document.createElement("div");
+        info.className = "channel-info";
+
+        const titleLine = document.createElement("div");
+        titleLine.className = "channel-title-line";
+
+        const numberEl = document.createElement("div");
+        numberEl.className = "channel-number";
+        numberEl.textContent = (ch.number || "").toString().padStart(3, "0");
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "channel-name";
+        nameEl.textContent = ch.name;
+
+        titleLine.appendChild(numberEl);
+        titleLine.appendChild(nameEl);
+
+        // botão de favorito
+        const favBtn = document.createElement("div");
+        favBtn.className = "fav-btn";
+        favBtn.innerHTML = state.favorites.has(ch.id) ? "<span>★</span>" : "<span>☆</span>";
+        favBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleFavorite(ch.id);
+        });
+        titleLine.appendChild(favBtn);
+
+        const descEl = document.createElement("div");
+        descEl.className = "channel-description";
+        descEl.textContent = ch.description || "Recebendo a programação";
+
+        info.appendChild(titleLine);
+        info.appendChild(descEl);
+
+        const arrow = document.createElement("div");
+        arrow.className = "channel-arrow";
+        arrow.textContent = "›";
+
+        row.appendChild(logo);
+        row.appendChild(info);
+        row.appendChild(arrow);
+
+        row.addEventListener("click", () => {
+          selectChannel(ch.id);
+        });
+
+        channelsListEl.appendChild(row);
+      });
+    }
+
+    function selectChannel(id) {
+      const ch = CHANNELS.find(c => c.id === id);
+      if (!ch) return;
+      state.currentChannelId = id;
+      playerEl.src = ch.url; // URL do stream
+      // atualiza highlight
+      const rows = channelsListEl.querySelectorAll(".channel-row");
+      rows.forEach(r => {
+        r.classList.toggle("active", r.dataset.id === id);
+      });
+    }
+
+    function toggleFavorite(id) {
+      if (state.favorites.has(id)) {
+        state.favorites.delete(id);
+      } else {
+        state.favorites.add(id);
+      }
+      saveFavorites();
+      renderChannels();
+    }
+
+    function setActiveTab(tabName) {
+      state.activeTab = tabName;
+      tabs.forEach(t => {
+        t.classList.toggle("active", t.dataset.tab === tabName);
+      });
+      renderChannels();
+    }
+
+    // eventos
+    searchInput.addEventListener("input", (e) => {
+      state.searchTerm = e.target.value;
+      renderChannels();
+    });
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        setActiveTab(tab.dataset.tab);
+      });
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!window.CHANNELS) {
+        alert("channels.js não encontrado ou sem a constante CHANNELS.");
+        return;
+      }
+      loadFavorites();
+      state.currentCategory = "TODOS";
+      buildCategories();
+      renderChannels();
+
+      // se quiser abrir um canal padrão:
+      // if (CHANNELS[0]) selectChannel(CHANNELS[0].id);
+    });
+  </script>
+</body>
+</html>
